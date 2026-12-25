@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
+import { GoogleAnalytics } from "@next/third-parties/google";
 import { PwaRegister } from "@/components/pwa-register";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -38,6 +39,13 @@ export const viewport: Viewport = {
   themeColor: "#f8fafc",
 };
 
+// GA4 Measurement ID for the "Orbits app" web stream. This is a public
+// identifier (it ships to every browser), so it lives in code rather than a
+// secret. Only loaded in production builds so local dev doesn't pollute the
+// real numbers. The marketing site (myorbits.in) uses this same ID so a
+// visitor's website -> app journey is one session.
+const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_ID ?? "G-ZP5NH2XXCC";
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
@@ -49,6 +57,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Toaster position="bottom-right" />
         <PwaRegister />
       </body>
+      {process.env.NODE_ENV === "production" && <GoogleAnalytics gaId={GA_MEASUREMENT_ID} />}
     </html>
   );
 }
