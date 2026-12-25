@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -10,6 +10,7 @@ import { OrbitLogo } from "@/components/brand/orbit-logo";
 import { GoogleIcon } from "@/components/auth/google-icon";
 import { AuthLoadingOverlay } from "@/components/auth/auth-loading-overlay";
 import { createClient } from "@/lib/supabase/client";
+import { authErrorType, trackEvent } from "@/lib/analytics";
 import { signUpAction } from "@/lib/actions/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,14 +38,19 @@ export default function SignupPage() {
   const canSubmit =
     !!name.trim() && emailValid && passwordValid && passwordsMatch && agreed && !submitting;
 
+  useEffect(() => {
+    trackEvent("login_signup_page_view", { screen: "signup" });
+  }, []);
+
   const signUpWithGoogle = async () => {
+    trackEvent("login_signup_google_click", { screen: "signup" });
     setSubmitting(true);
     setPendingAction("google");
     const supabase = createClient();
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=/app`,
+        redirectTo: `${window.location.origin}/auth/callback?flow=google&next=/app`,
       },
     });
     if (error) {
@@ -58,6 +64,7 @@ export default function SignupPage() {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!canSubmit) return;
+    trackEvent("login_signup_email_click", { screen: "signup" });
     setSubmitting(true);
     setPendingAction("password");
 
@@ -65,6 +72,7 @@ export default function SignupPage() {
     if (!result.ok) {
       setSubmitting(false);
       setPendingAction(null);
+      trackEvent("login_signup_error", { screen: "signup", error_type: authErrorType(result.error) });
       toast.error("Couldn't create account", { description: result.error });
       return;
     }
@@ -76,9 +84,13 @@ export default function SignupPage() {
       email: email.trim(),
       password,
     });
+    // The account exists from this point on, whether or not the follow-up
+    // sign-in succeeds.
+    trackEvent("signup_success", { method: "email" });
     if (signInError) {
       setSubmitting(false);
       setPendingAction(null);
+      trackEvent("login_signup_error", { screen: "signup", error_type: "signin_after_signup" });
       toast.error("Account created, but couldn't sign you in", {
         description: signInError.message,
       });
@@ -86,6 +98,7 @@ export default function SignupPage() {
       return;
     }
 
+    trackEvent("login_success", { method: "email", user_type: "new" });
     toast.success("Account created");
     router.push("/app");
     router.refresh();

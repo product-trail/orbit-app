@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -10,6 +10,7 @@ import { OrbitLogo } from "@/components/brand/orbit-logo";
 import { GoogleIcon } from "@/components/auth/google-icon";
 import { AuthLoadingOverlay } from "@/components/auth/auth-loading-overlay";
 import { createClient } from "@/lib/supabase/client";
+import { authErrorType, trackEvent } from "@/lib/analytics";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -47,14 +48,19 @@ function LoginForm() {
     EMAIL_RE.test(email.trim()) && password.length > 0 && newPasswordValid && newPasswordsMatch && !submitting;
   const nextPath = searchParams.get("next");
 
+  useEffect(() => {
+    trackEvent("login_signup_page_view", { screen: "login" });
+  }, []);
+
   const signInWithGoogle = async () => {
+    trackEvent("login_signup_google_click", { screen: "login" });
     setSubmitting(true);
     setPendingAction("google");
     const supabase = createClient();
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath || "/app")}`,
+        redirectTo: `${window.location.origin}/auth/callback?flow=google&next=${encodeURIComponent(nextPath || "/app")}`,
       },
     });
     if (error) {
@@ -68,6 +74,7 @@ function LoginForm() {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!canSubmit) return;
+    trackEvent("login_signup_email_click", { screen: "login" });
     setSubmitting(true);
     setPendingAction("password");
 
@@ -80,9 +87,12 @@ function LoginForm() {
     if (error) {
       setSubmitting(false);
       setPendingAction(null);
+      trackEvent("login_signup_error", { screen: "login", error_type: authErrorType(error.message) });
       toast.error("Couldn't sign in", { description: error.message });
       return;
     }
+
+    trackEvent("login_success", { method: "email", user_type: "returning" });
 
     toast.success("Signed in");
     router.push(nextPath || "/app");

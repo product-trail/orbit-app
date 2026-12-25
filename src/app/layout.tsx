@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import { PwaRegister } from "@/components/pwa-register";
+import { AuthEventTracker } from "@/components/analytics/auth-event-tracker";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
@@ -56,6 +57,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <TooltipProvider delay={200}>{children}</TooltipProvider>
         <Toaster position="bottom-right" />
         <PwaRegister />
+        <AuthEventTracker />
       </body>
       {process.env.NODE_ENV === "production" && <GoogleAnalytics gaId={GA_MEASUREMENT_ID} />}
     </html>
