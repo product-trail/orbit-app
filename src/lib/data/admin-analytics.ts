@@ -17,7 +17,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * email. Everyone else gets treated the same as "page doesn't exist."
  */
 
-function isAdminEmail(email: string | null | undefined): boolean {
+export function isAdminEmail(email: string | null | undefined): boolean {
   if (!email) return false;
   const allowlist = (process.env.ADMIN_EMAILS ?? "")
     .split(",")

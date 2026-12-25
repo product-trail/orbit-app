@@ -2,6 +2,7 @@ import { getAdminAnalytics } from "@/lib/data/admin-analytics";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { timeAgo } from "@/lib/mock/date-helpers";
+import { DeleteUserButton } from "@/components/admin/delete-user-button";
 
 // Analytics change on every request (signups, activity) — never serve a
 // cached/stale snapshot of this page.
@@ -130,6 +131,7 @@ export default async function AdminAnalyticsPage() {
                 <TableHead>Email</TableHead>
                 <TableHead>Signed up</TableHead>
                 <TableHead>Last login</TableHead>
+                <TableHead className="w-12" />
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -141,11 +143,19 @@ export default async function AdminAnalyticsPage() {
                   <TableCell className="text-muted-foreground">
                     {s.lastSignInAt ? timeAgo(s.lastSignInAt) : "Never"}
                   </TableCell>
+                  <TableCell>
+                    <DeleteUserButton
+                      userId={s.id}
+                      name={s.name}
+                      email={s.email}
+                      disabled={s.email?.toLowerCase() === data.viewerEmail.toLowerCase()}
+                    />
+                  </TableCell>
                 </TableRow>
               ))}
               {data.recentSignups.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={4} className="text-center text-muted-foreground">
+                  <TableCell colSpan={5} className="text-center text-muted-foreground">
                     No signups yet.
                   </TableCell>
                 </TableRow>
